@@ -5,12 +5,12 @@
   var on = false;
 
   function label() {
-    return on ? '2D харагдац' : 'Огторгуйн харагдац 3D';
+    return on ? '2D схем рүү буцах' : '3D огторгуйгаар харах';
   }
 
   function paint(btn) {
     btn.className = 'nav-item' + (on ? ' on' : '');
-    btn.title = on ? 'Энгийн 2D мод руу буцах' : 'Огторгуйн харагдац 3D (эргүүлэх, зуух, дарж дэлгэрэнгүй)';
+    btn.title = label();
     btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg><span>' + label() + '</span>';
   }
 

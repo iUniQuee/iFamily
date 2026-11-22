@@ -127,6 +127,7 @@ async function build(state, selfId) {
     .linkDirectionalParticleWidth(1.6)
     .linkDirectionalParticleColor(() => C_LINK)
     .onNodeClick(n => { if (typeof window.__detail === 'function') window.__detail(n.id); });
+  graph.d3Force('charge').strength(-180);
   graph.width(el.clientWidth).height(el.clientHeight);
   resizeHandler = () => graph && graph.width(el.clientWidth).height(el.clientHeight);
   window.addEventListener('resize', resizeHandler);
