@@ -1309,6 +1309,7 @@ export function appPage({ state, theme = 'blue', card = 'round' }) {
 <script>window.__STATE__ = ${s};</script>
 <script>${bootScript}</script>
 <script src="/tree_client.js?v=493"></script>
+<script src="/tree3d-toggle.js?v=1"></script>
 </body>
 </html>`;
 }
