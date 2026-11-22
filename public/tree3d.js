@@ -47,6 +47,9 @@ function buildNodesAndLinks(state, selfId) {
   const nodes = members.map(m => ({
     id: m.id,
     name: displayName(m),
+    fullName: String(m.name || '').trim(),
+    birth: String(m.birth_year || m.birth_date || '').slice(0, 4),
+    photo: m.photo || '',
     rel: relOf(m),
     sex: m.sex,
     self: m.id === selfId
@@ -125,12 +128,58 @@ async function build(state, selfId) {
     .linkDirectionalParticles(2)
     .linkDirectionalParticleSpeed(0.006)
     .linkDirectionalParticleWidth(1.6)
-    .linkDirectionalParticleColor(() => C_LINK)
-    .onNodeClick(n => { if (typeof window.__detail === 'function') window.__detail(n.id); });
+    .linkDirectionalParticleColor(() => C_LINK);
   graph.d3Force('charge').strength(-180);
   graph.width(el.clientWidth).height(el.clientHeight);
   resizeHandler = () => graph && graph.width(el.clientWidth).height(el.clientHeight);
   window.addEventListener('resize', resizeHandler);
+  attachCard(el);
+}
+
+// Хөвөгч профайл карт — зөвхөн hover/дарсан үед эсвэл камер ойр байхад харагдана.
+let card = null;
+let cardNode = null;
+let pinned = false;
+let hovering = false;
+let cardLoop = null;
+const CLOSE_DIST = 160;
+
+function attachCard(el) {
+  if (card) card.remove();
+  card = document.createElement('div');
+  card.style.cssText = 'position:absolute;display:none;pointer-events:none;z-index:5;min-width:170px;max-width:220px;padding:10px 12px 10px 10px;border-radius:12px;background:rgba(15,23,42,0.92);border:1px solid #334155;box-shadow:0 8px 24px rgba(0,0,0,0.45);color:#F8FAFC;font:13px system-ui,sans-serif;transform:translate(14px,-50%);';
+  el.appendChild(card);
+  graph.onNodeHover(n => { hovering = !!n; if (!pinned) setCard(n); });
+  // hover-оос гарах үед карт хаагдана (зурагт ойртсон, хүлээн авсан бол нээлттэй үлдэнэ)
+  graph.onNodeClick(n => { pinned = true; setCard(n); if (typeof window.__detail === 'function') window.__detail(n.id); });
+  graph.onBackgroundClick(() => { pinned = false; setCard(null); });
+  const tick = () => {
+    if (!graph || !card) return;
+    const camDist = graph.camera().position.length();
+    const show = cardNode && (pinned || hovering || camDist < CLOSE_DIST) && cardNode.x != null;
+    if (!show) { card.style.display = 'none'; }
+    else {
+      const p = graph.graph2ScreenCoords(cardNode.x, cardNode.y, cardNode.z);
+      card.style.display = 'block';
+      card.style.left = p.x + 'px';
+      card.style.top = p.y + 'px';
+    }
+    cardLoop = requestAnimationFrame(tick);
+  };
+  if (cardLoop) cancelAnimationFrame(cardLoop);
+  cardLoop = requestAnimationFrame(tick);
+}
+
+function setCard(n) {
+  if (!card) return;
+  if (!n) { if (!pinned) cardNode = null; return; }
+  cardNode = n;
+  const photo = n.photo
+    ? '<img src="' + esc(n.photo) + '" alt="" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid ' + nodeColor(n) + ';flex:0 0 52px">'
+    : '<div style="width:52px;height:52px;border-radius:50%;background:' + nodeColor(n) + ';color:#0B1120;font:700 20px system-ui;display:flex;align-items:center;justify-content:center;flex:0 0 52px">' + esc((n.fullName || n.name || '?').charAt(0)) + '</div>';
+  card.innerHTML = '<div style="display:flex;gap:10px;align-items:center">' + photo +
+    '<div style="min-width:0"><div style="font-weight:700;font-size:14px;line-height:1.25">' + esc(n.fullName || n.name) + '</div>' +
+    '<div style="color:#94A3B8;margin-top:3px">' + (n.birth ? 'Төрсөн он: ' + esc(n.birth) : 'Төрсөн он: —') + '</div></div></div>';
 }
 
 async function fetchState() {
