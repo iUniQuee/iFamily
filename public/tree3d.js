@@ -84,48 +84,16 @@ function makeNodeObject() {
       const ringMat = new THREE.MeshBasicMaterial({ color: C_SELF, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
       group.add(new THREE.Mesh(ringGeo, ringMat));
     }
-    // Нэр/харьцааг бөмбөлгийн дээр label-ээр харуулна. Label-ийг анх нээхэд
-    // үүсгэхгүй (352 sprite нэг дор зурахад дэлгэц хоосон болдог), харин
-    // шаардлагатай үед л updateLabels() үүсгэнэ.
-    group.userData = { n, r, labels: null };
+    // Нэр + харьцааны нэршил — бөмбөлгийн ДЭЭР байрлана
+    const title = new SpriteText(n.name, 5, '#F8FAFC');
+    title.fontWeight = '600';
+    title.position.y = r + 9;
+    group.add(title);
+    const sub = new SpriteText(n.rel, 3.4, '#94A3B8');
+    sub.position.y = r + 4;
+    group.add(sub);
     return group;
   };
-}
-
-const LABEL_MAX = 20;
-
-function addLabels(g) {
-  const { n, r } = g.userData;
-  const title = new SpriteText(n.name, 5, '#F8FAFC');
-  title.fontWeight = '600';
-  title.position.y = r + 9;
-  const sub = new SpriteText(n.rel, 3.4, '#94A3B8');
-  sub.position.y = r + 4;
-  g.add(title, sub);
-  g.userData.labels = [title, sub];
-}
-
-// Камер ойртсон үед хамгийн ойр LABEL_MAX гишүүний нэр харагдана;
-// hover/дарсан гишүүний нэр үргэлж харагдана. Бусад үед label алга.
-function updateLabels(camPos) {
-  const nodes = graph.graphData().nodes;
-  const zoomed = camPos.length() < CLOSE_DIST;
-  const near = new Set();
-  if (zoomed) {
-    nodes.filter(n => n.x != null)
-      .map(n => ({ n, d: (n.x - camPos.x) ** 2 + (n.y - camPos.y) ** 2 + (n.z - camPos.z) ** 2 }))
-      .sort((a, b) => a.d - b.d)
-      .slice(0, LABEL_MAX)
-      .forEach(o => near.add(o.n));
-  }
-  for (const n of nodes) {
-    const g = n.__threeObj;
-    if (!g || !g.userData) continue;
-    const want = n === cardNode || near.has(n);
-    if (!want && !g.userData.labels) continue;
-    if (want && !g.userData.labels) addLabels(g);
-    g.userData.labels.forEach(s => { s.visible = want; });
-  }
 }
 
 function ensureHost() {
@@ -181,11 +149,9 @@ function attachCard(el) {
   // hover-оос гарах үед карт хаагдана (зурагт ойртсон, хүлээн авсан бол нээлттэй үлдэнэ)
   graph.onNodeClick(n => { pinned = true; setCard(n); if (typeof window.__detail === 'function') window.__detail(n.id); });
   graph.onBackgroundClick(() => { pinned = false; setCard(null); });
-  let frame = 0;
   const tick = () => {
     if (!graph || !card) return;
     const camDist = graph.camera().position.length();
-    if (++frame % 10 === 0) updateLabels(graph.camera().position);
     const show = cardNode && (pinned || hovering || camDist < CLOSE_DIST) && cardNode.x != null;
     if (!show) { card.style.display = 'none'; }
     else {
