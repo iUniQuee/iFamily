@@ -156,11 +156,7 @@ async function build(state, selfId) {
     .nodeThreeObjectExtend(false)
     .linkColor(() => C_LINK)
     .linkWidth(0.6)
-    .linkOpacity(0.7)
-    .linkDirectionalParticles(2)
-    .linkDirectionalParticleSpeed(0.006)
-    .linkDirectionalParticleWidth(1.6)
-    .linkDirectionalParticleColor(() => C_LINK);
+    .linkOpacity(0.7);
   graph.d3Force('charge').strength(-180);
   graph.width(el.clientWidth).height(el.clientHeight);
   resizeHandler = () => graph && graph.width(el.clientWidth).height(el.clientHeight);
